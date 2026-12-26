@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nginx-app
+  namespace: argocd
+
+spec:
+  project: default
+
+  source:
+    repoURL: https://github.com/abhishek4864/argo-gitops-lab.git
+    targetRevision: main
+    path: apps/nginx
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
+
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: nginx
+      namespace: default
+      jsonPointers:
+        - /spec/replicas
+
+  syncPolicy:
+    syncOptions:
+      - RespectIgnoreDifferences=true

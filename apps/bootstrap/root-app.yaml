@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+
+metadata:
+  name: root-app
+  namespace: argocd
+
+spec:
+  project: default
+
+  source:
+    repoURL: https://github.com/abhishek4864/argo-gitops-lab.git
+    targetRevision: main
+    path: apps/child-apps
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
