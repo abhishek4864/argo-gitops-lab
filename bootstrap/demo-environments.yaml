@@ -1,0 +1,42 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+
+metadata:
+  name: demo-environments
+  namespace: argocd
+
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+
+  generators:
+    - list:
+        elements:
+          - environment: dev
+            namespace: demo-dev
+
+          - environment: staging
+            namespace: demo-staging
+
+  template:
+    metadata:
+      name: 'demo-{{.environment}}'
+      labels:
+        environment: '{{.environment}}'
+
+    spec:
+      project: default
+
+      source:
+        repoURL: https://github.com/abhishek4864/argo-gitops-lab.git
+        targetRevision: main
+        path: apps/demo
+
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{.namespace}}'
+
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
