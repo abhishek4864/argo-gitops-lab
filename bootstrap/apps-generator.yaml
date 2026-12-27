@@ -1,0 +1,46 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+
+metadata:
+  name: filesystem-apps
+  namespace: argocd
+
+spec:
+  generators:
+    - git:
+        repoURL: https://github.com/abhishek4864/argo-gitops-lab.git
+        revision: main
+
+        directories:
+          - path: apps/*
+
+          - path: apps/child-apps
+            exclude: true
+
+  template:
+    metadata:
+      name: '{{path.basename}}-appset'
+
+    spec:
+      project: default
+
+      source:
+        repoURL: https://github.com/abhishek4864/argo-gitops-lab.git
+        targetRevision: main
+        path: '{{path}}'
+
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{path.basename}}-appset'
+
+      ignoreDifferences:
+        - group: apps
+          kind: Deployment
+          namespace: '{{path.basename}}-appset'
+          jsonPointers:
+            - /spec/replicas
+
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
+          - RespectIgnoreDifferences=true
