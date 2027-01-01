@@ -1,0 +1,56 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+
+metadata:
+  name: microservices-fleet
+  namespace: argocd
+
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+
+  generators:
+    - matrix:
+        generators:
+
+          # Discover microservices from Git
+          - git:
+              repoURL: https://github.com/abhishek4864/argo-gitops-lab.git
+              revision: main
+              directories:
+                - path: services/*
+
+          # Define deployment environments
+          - list:
+              elements:
+                - environment: dev
+                - environment: staging
+                - environment: prod
+
+  template:
+    metadata:
+      name: '{{.path.basename}}-{{.environment}}'
+
+    spec:
+      project: default
+
+      source:
+        repoURL: https://github.com/abhishek4864/argo-gitops-lab.git
+        targetRevision: main
+        path: '{{.path.path}}/overlays/{{.environment}}'
+
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{.path.basename}}-{{.environment}}'
+
+      ignoreDifferences:
+        - group: apps
+          kind: Deployment
+          jsonPointers:
+            - /spec/replicas
+
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
+          - RespectIgnoreDifferences=true
